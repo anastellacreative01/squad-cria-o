@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Revisor de Criativos — creativeimob</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#111010;--ink2:#3D3B38;--ink3:#7A776F;--ink4:#B0ADA6;
+  --paper:#F7F5F0;--paper2:#EEEAE2;--paper3:#E4DFD5;
+  --white:#FFFFFF;--line:#D8D2C8;--line2:#EAE6DF;
+  --green:#1F5C3A;--green-bg:#E8F5EE;
+  --amber:#7A4A0A;--amber-bg:#FFF3DC;
+  --red:#7A1F1F;--red-bg:#FDEAEA;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Instrument Sans',sans-serif;background:var(--paper);color:var(--ink);min-height:100vh;font-size:14px;line-height:1.6}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--paper3);border-radius:4px}
+
+/* HEADER */
+.app-header{display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:54px;background:var(--white);border-bottom:1px solid var(--line2);position:sticky;top:0;z-index:50;gap:16px}
+.logo{font-family:'Instrument Serif',serif;font-size:18px;letter-spacing:-0.3px;color:var(--ink);white-space:nowrap}
+.logo em{font-style:italic;color:var(--ink3)}
+.header-tabs{display:flex;gap:2px}
+.htab{padding:6px 14px;border-radius:6px;border:none;background:transparent;font-family:'Instrument Sans',sans-serif;font-size:13px;color:var(--ink3);cursor:pointer;transition:all .12s;white-space:nowrap}
+.htab:hover{background:var(--paper);color:var(--ink)}
+.htab.active{background:var(--paper2);color:var(--ink);font-weight:500}
+.header-tag{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink4);font-weight:300;white-space:nowrap}
+
+/* API KEY BANNER */
+.api-banner{background:var(--amber-bg);border-bottom:1px solid #F0D080;padding:8px 28px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--amber)}
+.api-banner input{flex:1;padding:6px 10px;border:1px solid #D4A845;border-radius:5px;font-family:'Instrument Sans',sans-serif;font-size:12px;background:white;color:var(--ink);outline:none;max-width:360px}
+.api-banner input:focus{border-color:var(--amber)}
+.api-banner .btn-save{padding:6px 14px;background:var(--amber);color:white;border:none;border-radius:5px;font-family:'Instrument Sans',sans-serif;font-size:12px;cursor:pointer}
+
+/* SHELL */
+.shell{display:grid;grid-template-columns:1fr 1fr;min-height:calc(100vh - 54px)}
+.panel{display:none}
+.panel.active{display:grid;grid-template-columns:1fr 1fr;min-height:calc(100vh - 54px)}
+
+/* SIDES */
+.input-side,.result-side{padding:32px 28px 60px;overflow-y:auto;max-height:calc(100vh - 54px)}
+.input-side{border-right:1px solid var(--line2);display:flex;flex-direction:column;gap:22px}
+.result-side{display:flex;flex-direction:column;gap:26px}
+
+/* LABELS */
+.sec-label{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink4);font-weight:500;margin-bottom:8px}
+
+/* FORM */
+.field-group{display:flex;flex-direction:column}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.inp{width:100%;padding:8px 11px;background:var(--white);border:1px solid var(--line);border-radius:6px;font-family:'Instrument Sans',sans-serif;font-size:13px;color:var(--ink);outline:none;transition:border-color .15s;appearance:none;-webkit-appearance:none}
+.inp:focus{border-color:var(--ink2)}
+.inp::placeholder{color:var(--ink4)}
+select.inp{background-image:url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23B0ADA6' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+textarea.inp{resize:vertical;min-height:190px;line-height:1.7;font-size:14px}
+textarea.inp.short{min-height:90px}
+
+.copy-footer{display:flex;justify-content:space-between;margin-top:4px;font-size:11px;color:var(--ink4)}
+
+/* BUTTONS */
+.btn-analyze{display:flex;align-items:center;justify-content:center;gap:8px;padding:11px;background:var(--ink);color:white;border:none;border-radius:7px;font-family:'Instrument Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:background .15s;width:100%}
+.btn-analyze:hover{background:var(--ink2)}
+.btn-analyze:disabled{background:var(--paper3);color:var(--ink4);cursor:not-allowed}
+.btn-sm{padding:6px 12px;border-radius:5px;border:1px solid var(--line);background:var(--white);font-family:'Instrument Sans',sans-serif;font-size:12px;cursor:pointer;color:var(--ink2);transition:background .12s}
+.btn-sm:hover{background:var(--paper)}
+
+/* SPINNER */
+.spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:white;border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0;display:none}
+.spin.dark{border-color:rgba(0,0,0,.1);border-top-color:var(--ink3)}
+.loading .spin{display:block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* OR DIVIDER */
+.or-div{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--ink4);letter-spacing:.06em;text-transform:uppercase}
+.or-div::before,.or-div::after{content:'';flex:1;height:1px;background:var(--line2)}
+
+/* DRIVE */
+.drive-row{display:flex;gap:8px}
+.drive-row .inp{flex:1}
+.btn-drive{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;background:var(--white);border:1px solid var(--line);border-radius:6px;font-family:'Instrument Sans',sans-serif;font-size:13px;color:var(--ink2);cursor:pointer;white-space:nowrap;transition:background .12s;flex-shrink:0;min-width:68px}
+.btn-drive:hover{background:var(--paper2)}
+.btn-drive:disabled{opacity:.5;cursor:not-allowed}
+.drive-results{display:none;flex-direction:column;gap:2px;background:var(--white);border:1px solid var(--line);border-radius:7px;padding:4px;max-height:170px;overflow-y:auto;margin-top:8px}
+.drive-results.open{display:flex}
+.drive-item{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:5px;cursor:pointer;transition:background .1s}
+.drive-item:hover{background:var(--paper)}
+.drive-item:hover .d-use{background:var(--ink);color:white;border-color:var(--ink)}
+.d-icon{font-size:15px;flex-shrink:0;width:18px;text-align:center}
+.d-info{flex:1;min-width:0}
+.d-name{font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.d-meta{font-size:11px;color:var(--ink4)}
+.d-use{font-size:11px;color:var(--ink4);flex-shrink:0;padding:2px 7px;border:1px solid var(--line2);border-radius:4px;background:var(--paper);transition:all .12s}
+.drive-attached{display:none;align-items:center;gap:8px;padding:8px 11px;background:var(--paper2);border:1px solid var(--line);border-radius:6px;font-size:13px;margin-top:8px}
+.drive-attached.visible{display:flex}
+.da-name{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.da-x{background:none;border:none;color:var(--ink4);cursor:pointer;font-size:14px;padding:2px 4px}
+.da-x:hover{color:var(--red)}
+.token-box{margin-bottom:8px}
+.token-label{display:flex;justify-content:space-between;font-size:11px;color:var(--ink4);margin-bottom:5px}
+.token-link{color:var(--ink3);text-decoration:underline;font-size:11px}
+
+/* HISTORY */
+.history-list{display:flex;flex-direction:column;gap:6px}
+.h-item{display:flex;align-items:center;gap:10px;padding:9px 11px;background:var(--white);border:1px solid var(--line2);border-radius:7px;cursor:pointer;transition:border-color .12s}
+.h-item:hover{border-color:var(--line);background:var(--paper2)}
+.h-name{font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.h-meta{font-size:11px;color:var(--ink4);margin-top:1px}
+
+/* EMPTY */
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;opacity:.45;text-align:center}
+.empty p{font-size:13px;color:var(--ink3);max-width:230px;line-height:1.7}
+
+/* SHIMMER */
+.shim-wrap{display:flex;flex-direction:column;gap:18px}
+.shim{width:100%;border-radius:6px;background:linear-gradient(90deg,var(--paper2) 25%,var(--paper3) 50%,var(--paper2) 75%);background-size:200% 100%;animation:shimmer 1.4s infinite}
+@keyframes shimmer{to{background-position:-200% center}}
+
+/* BADGE */
+.badge{display:inline-flex;align-items:center;font-size:11px;font-weight:500;padding:2px 8px;border-radius:4px}
+.b-green{background:var(--green-bg);color:var(--green)}
+.b-amber{background:var(--amber-bg);color:var(--amber)}
+.b-red{background:var(--red-bg);color:var(--red)}
+
+/* SCORE */
+.score-header{display:flex;align-items:center;gap:20px;padding-bottom:20px;border-bottom:1px solid var(--line2)}
+.score-ring{position:relative;flex-shrink:0}
+.score-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.score-num{font-family:'Instrument Serif',serif;font-size:32px;line-height:1;letter-spacing:-1px}
+.score-denom{font-size:11px;color:var(--ink4)}
+.score-label{font-family:'Instrument Serif',serif;font-size:21px;letter-spacing:-.4px;margin-bottom:4px}
+.score-sub{font-size:13px;color:var(--ink3);line-height:1.6;margin-bottom:6px}
+.score-ctx{font-size:11px;color:var(--ink4)}
+
+/* DIMENSIONS */
+.dims{display:flex;flex-direction:column;gap:12px}
+.dim-top{display:flex;justify-content:space-between;margin-bottom:4px}
+.dim-name{font-size:13px;font-weight:500}
+.dim-score{font-size:13px;color:var(--ink3);font-weight:300}
+.dim-track{height:5px;background:var(--paper3);border-radius:3px;overflow:hidden;margin-bottom:4px}
+.dim-fill{height:100%;border-radius:3px;transition:width 1s cubic-bezier(.16,1,.3,1)}
+.dim-note{font-size:12px;color:var(--ink3)}
+
+/* BLOCK */
+.block{background:var(--white);border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.block-hd{padding:10px 14px;border-bottom:1px solid var(--line2);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.block-title{font-size:13px;font-weight:500}
+
+/* ISSUES */
+.issues{padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.issue{display:flex;gap:8px;padding:9px 11px;background:var(--paper);border-radius:6px;border-left:3px solid transparent}
+.issue.grammar{border-left-color:#D97706}
+.issue.style{border-left-color:#2563EB}
+.issue.brand{border-left-color:#7C3AED}
+.issue-type{font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink4);margin-bottom:2px}
+.issue-text{font-size:13px;color:var(--ink2);line-height:1.5}
+.issue-fix{font-size:12px;color:var(--green);margin-top:3px;font-style:italic}
+.no-issues{padding:13px 14px;font-size:13px;color:var(--ink4);text-align:center}
+
+/* PERF TABS */
+.perf-tabs{display:flex;gap:4px}
+.ptab{padding:3px 11px;border-radius:5px;font-size:12px;border:1px solid transparent;cursor:pointer;font-family:inherit;background:transparent;color:var(--ink3);transition:all .12s;border-color:var(--line2)}
+.ptab.active{background:var(--ink);color:white;border-color:transparent}
+.perf-content{padding:14px}
+.perf-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.perf-metric{background:var(--paper);border-radius:7px;padding:10px;text-align:center}
+.pm-val{font-family:'Instrument Serif',serif;font-size:17px;letter-spacing:-.5px;margin-bottom:2px}
+.pm-lbl{font-size:11px;color:var(--ink4)}
+.perf-racional{font-size:13px;color:var(--ink3);line-height:1.7;padding-top:10px;border-top:1px solid var(--line2)}
+.kw-chips{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+.kw-chip{font-size:11px;padding:2px 8px;background:var(--paper2);border:1px solid var(--line2);border-radius:4px;color:var(--ink3)}
+.rel-bar{display:flex;align-items:center;gap:10px;margin:10px 0}
+.rel-track{flex:1;height:5px;background:var(--paper3);border-radius:3px;overflow:hidden}
+.rel-fill{height:100%;border-radius:3px;transition:width 1s cubic-bezier(.16,1,.3,1)}
+.rel-label{font-size:12px;color:var(--ink3);white-space:nowrap}
+
+/* REWRITE */
+.rewrite-block{background:var(--paper2);border:1px solid var(--line);border-radius:8px;padding:14px}
+.rewrite-label{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink4);margin-bottom:8px}
+.rewrite-text{font-size:14px;line-height:1.75;white-space:pre-wrap;color:var(--ink)}
+.rewrite-actions{display:flex;gap:8px;margin-top:10px}
+
+/* BRIEFING CANAL TOGGLE */
+.canal-toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.canal-btn{padding:10px;border-radius:7px;border:1.5px solid var(--line);background:transparent;font-family:'Instrument Sans',sans-serif;font-size:13px;color:var(--ink3);cursor:pointer;transition:all .15s;text-align:center}
+.canal-btn:hover{border-color:var(--ink2);color:var(--ink);background:var(--paper)}
+.canal-btn.active{background:var(--ink);color:white;border-color:var(--ink);font-weight:500}
+
+/* BRIEFING RESULT */
+.b-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:18px;border-bottom:1px solid var(--line2)}
+.b-title{font-family:'Instrument Serif',serif;font-size:19px;letter-spacing:-.4px;margin-bottom:3px}
+.b-sub{font-size:12px;color:var(--ink4)}
+.b-sections{display:flex;flex-direction:column;gap:14px}
+.b-section{background:var(--white);border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.b-sec-title{padding:8px 13px;border-bottom:1px solid var(--line2);font-size:10px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3)}
+.b-sec-body{padding:11px 13px;display:flex;flex-direction:column;gap:9px}
+.b-row{border-left:2px solid var(--line2);padding-left:9px}
+.b-row.hl{border-left-color:var(--ink)}
+.b-row-lbl{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink4);margin-bottom:2px}
+.b-row-val{font-size:13px;line-height:1.6;color:var(--ink);white-space:pre-wrap}
+.b-row-val.muted{color:var(--ink3)}
+.b-plain{font-size:13px;line-height:1.7;color:var(--ink)}
+.b-plain.muted{color:var(--ink3)}
+.tag-wrap{display:flex;gap:5px;flex-wrap:wrap}
+.tag{font-size:12px;padding:3px 9px;background:var(--paper2);border:1px solid var(--line2);border-radius:4px;color:var(--ink2)}
+.tag.green{background:var(--green-bg);border-color:#C3E8D0;color:var(--green)}
+
+/* TOAST */
+#toast{position:fixed;bottom:22px;right:22px;background:var(--ink);color:white;padding:9px 15px;border-radius:7px;font-size:13px;z-index:999;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s}
+#toast.show{opacity:1;transform:translateY(0)}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="app-header">
+  <div class="logo">revisor de <em>criativos</em></div>
+  <nav class="header-tabs">
+    <button class="htab active" onclick="switchTab('revisor',this)">Revisor</button>
+    <button class="htab" onclick="switchTab('briefing',this)">Briefing para designer</button>
+  </nav>
+  <div class="header-tag">creativeimob</div>
+</header>
+
+<!-- API KEY BANNER -->
+<div class="api-banner" id="apiBanner">
+  <span>🔑 Chave da API Google Gemini:</span>
+  <input type="password" id="apiKeyInput" placeholder="AIza…" oninput="handleKeyInput()">
+  <button class="btn-save" onclick="saveKey()">Salvar</button>
+  <span id="keyStatus" style="font-size:12px"></span>
+</div>
+
+<!-- REVISOR PANEL -->
+<div class="panel active" id="panel-revisor">
+  <div class="input-side">
+
+    <div class="field-group">
+      <div class="sec-label">Contexto do criativo</div>
+      <div class="grid2">
+        <select class="inp" id="r-canal">
+          <option value="">Canal</option>
+          <option>Instagram orgânico</option>
+          <option>Meta Ads</option>
+          <option>LinkedIn</option>
+          <option>Newsletter</option>
+          <option>WhatsApp</option>
+        </select>
+        <select class="inp" id="r-formato">
+          <option value="">Formato</option>
+          <option>Post feed</option>
+          <option>Carrossel</option>
+          <option>Stories</option>
+          <option>Reels (legenda)</option>
+          <option>E-mail</option>
+        </select>
+      </div>
+      <div class="grid2" style="margin-top:10px">
+        <select class="inp" id="r-cliente">
+          <option value="">Cliente</option>
+        </select>
+        <input class="inp" type="text" id="r-objetivo" placeholder="Objetivo">
+      </div>
+    </div>
+
+    <!-- DRIVE -->
+    <div class="field-group">
+      <div class="sec-label">Importar do Google Drive</div>
+      <div id="tokenBox" class="token-box" style="display:none">
+        <div class="token-label">
+          Token de acesso Google Drive
+          <a href="https://developers.google.com/oauthplayground" target="_blank" class="token-link">Como obter →</a>
+        </div>
+        <input class="inp" type="password" id="driveToken" placeholder="Cole o access token aqui…">
+      </div>
+      <div class="drive-row">
+        <input class="inp" type="text" id="driveQuery" placeholder="Buscar arquivo no Drive…" onkeydown="if(event.key==='Enter')searchDrive()" onfocus="if(!document.getElementById('driveToken').value)showTokenBox()">
+        <button class="btn-drive" id="driveBtnR" onclick="searchDrive()">Buscar</button>
+      </div>
+      <div class="drive-results" id="driveResultsR"></div>
+      <div class="drive-attached" id="driveAttachedR">
+        <span>📄</span>
+        <span class="da-name" id="driveAttachedNameR"></span>
+        <button class="da-x" onclick="detachDrive()">✕</button>
+      </div>
+    </div>
+
+    <div class="or-div">ou escreva manualmente</div>
+
+    <div class="field-group">
+      <div class="sec-label">Texto do criativo</div>
+      <textarea class="inp" id="r-copy" placeholder="Cole aqui o copy completo — legenda, headline, CTA, todo o texto do criativo…" oninput="updateCount()"></textarea>
+      <div class="copy-footer">
+        <span id="charCount">0 caracteres</span>
+        <span>sugerido: 80–250 para feed</span>
+      </div>
+    </div>
+
+    <button class="btn-analyze" id="analyzeBtn" onclick="runAnalysis()">
+      <span class="spin" id="analyzeSpin"></span>
+      <span id="analyzeBtnLabel">Analisar criativo</span>
+    </button>
+
+    <div id="historySection" style="display:none">
+      <div class="sec-label">Análises recentes</div>
+      <div class="history-list" id="historyList"></div>
+    </div>
+
+  </div>
+
+  <div class="result-side" id="revisorResult">
+    <div class="empty">
+      <div style="font-size:46px;opacity:.25">◎</div>
+      <p>Cole o texto do criativo ao lado e clique em analisar para receber o diagnóstico editorial e de performance.</p>
+    </div>
+  </div>
+</div>
+
+<!-- BRIEFING PANEL -->
+<div class="panel" id="panel-briefing">
+  <div class="input-side">
+
+    <div class="field-group">
+      <div class="sec-label">Canal do briefing</div>
+      <div class="canal-toggle">
+        <button class="canal-btn active" id="bCanal-meta" onclick="setBCanal('meta_ads',this)">Meta Ads</button>
+        <button class="canal-btn" id="bCanal-ig" onclick="setBCanal('instagram',this)">Instagram Orgânico</button>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <div class="sec-label">Cliente e produto</div>
+      <div class="grid2">
+        <select class="inp" id="b-cliente">
+          <option value="">Cliente</option>
+        </select>
+        <input class="inp" type="text" id="b-produto" placeholder="Produto / campanha">
+      </div>
+    </div>
+
+    <div class="field-group">
+      <div class="sec-label">Objetivo da peça</div>
+      <input class="inp" type="text" id="b-objetivo" placeholder="Ex: gerar lead, lançamento, awareness, branding…">
+    </div>
+
+    <div class="field-group">
+      <div class="sec-label">Copy base (opcional)</div>
+      <textarea class="inp short" id="b-copy" placeholder="Se já tiver um copy rascunhado, cole aqui. Se não, a IA gera do zero."></textarea>
+    </div>
+
+    <div class="field-group">
+      <div class="sec-label">Tom de voz</div>
+      <input class="inp" type="text" id="b-tom" placeholder="Ex: direto e conceitual, ou deixe em branco para o padrão">
+    </div>
+
+    <div class="field-group">
+      <div class="sec-label">Referências visuais</div>
+      <input class="inp" type="text" id="b-refs" placeholder="Ex: campanha anterior, link, moodboard…">
+    </div>
+
+    <button class="btn-analyze" id="briefingBtn" onclick="runBriefing()">
+      <span class="spin" id="briefingSpin"></span>
+      <span id="briefingBtnLabel">Gerar briefing Meta Ads</span>
+    </button>
+
+  </div>
+
+  <div class="result-side" id="briefingResult">
+    <div class="empty">
+      <div style="font-size:46px;opacity:.25">✦</div>
+      <p>Preencha as informações ao lado e clique em gerar para criar um briefing completo para o designer.</p>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── CLIENTS ──────────────────────────────────────────────────────
+const CLIENTES = ["Ademir","Adriano Silva","AllFlats","Arthur Oliveira","Auria Casa","Celo","Chap Chap","Coplan","Direcional","dupllex","Ester Fong","Garoni","Inova","JRHX","Klabin","Lopes Manaus","Lopes Next","Lopes Prime","Lopes Urban","Lopes Valor","Lopes VZN","Lopes WR","Marcos Vinicius","Matheus Jussek","Montreal","Mosaico","Norteares","Nova São Paulo","One List","Patricia Taylor Imóveis","Remax Empire","Remax Meet","Remax Verti","S2Brookers","Serlam","SH Prime","Taylor Imóveis","Trato","Vanessa","Victorino","You;inc"]
+
+// Populate client selects
+;['r-cliente','b-cliente'].forEach(id => {
+  const sel = document.getElementById(id)
+  CLIENTES.forEach(c => { const o = document.createElement('option'); o.textContent = c; sel.appendChild(o) })
+})
+
+// ── API KEY ──────────────────────────────────────────────────────
+let API_KEY = localStorage.getItem('gemini_key') || ''
+const GEMINI_MODEL = 'gemini-1.5-flash'
+
+function handleKeyInput() {
+  document.getElementById('keyStatus').textContent = ''
+}
+function saveKey() {
+  const val = document.getElementById('apiKeyInput').value.trim()
+  if (!val) return
+  API_KEY = val
+  localStorage.setItem('gemini_key', val)
+  document.getElementById('keyStatus').textContent = '✓ Salvo'
+  document.getElementById('apiBanner').style.background = '#E8F5EE'
+  document.getElementById('apiBanner').style.borderBottomColor = '#C3E8D0'
+  document.getElementById('apiBanner').style.color = 'var(--green)'
+  showToast('Chave salva!')
+}
+if (API_KEY) {
+  document.getElementById('apiKeyInput').value = API_KEY
+  document.getElementById('keyStatus').textContent = '✓ Ativa'
+  const b = document.getElementById('apiBanner')
+  b.style.background = '#E8F5EE'
+  b.style.borderBottomColor = '#C3E8D0'
+  b.style.color = 'var(--green)'
+}
+
+// ── TABS ─────────────────────────────────────────────────────────
+function switchTab(tab, btn) {
+  document.querySelectorAll('.htab').forEach(b => b.classList.remove('active'))
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'))
+  btn.classList.add('active')
+  document.getElementById('panel-' + tab).classList.add('active')
+}
+
+// ── HELPERS ──────────────────────────────────────────────────────
+function scoreColor(s) {
+  if (s >= 85) return '#1F5C3A'
+  if (s >= 70) return '#2D6A4F'
+  if (s >= 50) return '#92600A'
+  return '#7A1F1F'
+}
+function scoreLabel(s) {
+  if (s >= 85) return 'Excelente'
+  if (s >= 70) return 'Bom'
+  if (s >= 50) return 'Regular'
+  return 'Fraco'
+}
+let toastTimer
+function showToast(msg) {
+  const t = document.getElementById('toast')
+  t.textContent = msg; t.classList.add('show')
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500)
+}
+function updateCount() {
+  document.getElementById('charCount').textContent = document.getElementById('r-copy').value.length + ' caracteres'
+}
+function setLoading(btnId, spinId, labelId, loading, label) {
+  const btn = document.getElementById(btnId)
+  const spin = document.getElementById(spinId)
+  btn.disabled = loading
+  if (loading) { spin.style.display = 'block'; document.getElementById(labelId).textContent = label + '…' }
+  else { spin.style.display = 'none'; document.getElementById(labelId).textContent = label }
+}
+
+// ── ANTHROPIC CALL ───────────────────────────────────────────────
+async function callClaude(system, userMsg, maxTokens = 1800) {
+  if (!API_KEY) { showToast('Cole sua chave da API Gemini no topo da página.'); throw new Error('no key') }
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${API_KEY}`
+  const body = {
+    system_instruction: { parts: [{ text: system }] },
+    contents: [{ role: 'user', parts: [{ text: userMsg }] }],
+    generationConfig: { temperature: 0.4, maxOutputTokens: maxTokens, responseMimeType: 'application/json' }
+  }
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  })
+  const data = await res.json()
+  if (!res.ok) throw new Error(data.error?.message || 'Gemini API error')
+  const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || ''
+  return JSON.parse(raw.replace(/```json|```/g, '').trim())
+}
+
+// ── REVISOR ──────────────────────────────────────────────────────
+let analysisHistory = []
+let currentResult = null
+
+const SYSTEM_ANALYZE = `Você é um especialista sênior em copywriting para marketing imobiliário de alto padrão no Brasil, especializado em análise de performance de criativos para Meta Ads e Instagram orgânico.
+
+Você analisa textos de criativos e retorna EXCLUSIVAMENTE um JSON válido, sem markdown, sem explicações fora do JSON.
+
+Critérios que você SEMPRE aplica:
+- Tom sóbrio e conceitual: penalize adjetivos genéricos como "luxo", "alto padrão", "elegância", "exclusivo", "sofisticado", "premium" — eles enfraquecem o texto imobiliário de alto padrão
+- Prefira linguagem experiencial e específica
+- Clareza do CTA e intenção
+- Adequação ao canal e formato
+- Gramática, ortografia e pontuação (português brasileiro)
+- Potencial de engajamento orgânico x pago
+
+Para Instagram orgânico, avalie também a relevância do conteúdo baseada em:
+- Tendências de busca no mercado imobiliário (palavras-chave, intenções de compra/aluguel)
+- Comportamento do usuário no Instagram: saves, compartilhamentos, comentários
+- Alinhamento com interesses reais de quem busca imóveis: localização, tipologia, experiência de moradia
+- Potencial de aparecer para audiências não seguidoras (Explorar/Reels)
+
+Retorne este JSON exato (sem texto fora dele):
+{"score_geral":<0-100>,"resumo":"<1-2 linhas>","dimensoes":[{"nome":"Clareza","score":<0-100>,"nota":"<obs>"},{"nome":"Tom de voz","score":<0-100>,"nota":"<obs>"},{"nome":"CTA","score":<0-100>,"nota":"<obs>"},{"nome":"Relevância","score":<0-100>,"nota":"<obs>"},{"nome":"Gramática","score":<0-100>,"nota":"<obs>"}],"gramatica":{"status":"ok","issues":[{"tipo":"grammar","descricao":"<desc>","sugestao":"<sug>"}]},"performance":{"meta_ads":{"ctr_estimado":"<ex>","relevance_score":"<ex>","custo_resultado":"<ex>","racional":"<2-3 frases>"},"instagram_organico":{"alcance_estimado":"<ex>","engagement_rate":"<ex>","saves_shares":"<ex>","relevancia_mercado":"<0-100>","palavras_chave":["<p1>","<p2>","<p3>"],"racional":"<2-3 frases>"}},"reescrita":"<copy melhorado>"}`
+
+async function runAnalysis() {
+  const copy = document.getElementById('r-copy').value.trim()
+  if (!copy) { showToast('Cole o texto do criativo antes de analisar.'); return }
+  const canal = document.getElementById('r-canal').value
+  const formato = document.getElementById('r-formato').value
+  const cliente = document.getElementById('r-cliente').value
+  const objetivo = document.getElementById('r-objetivo').value
+
+  setLoading('analyzeBtn','analyzeSpin','analyzeBtnLabel',true,'Analisando')
+  document.getElementById('revisorResult').innerHTML = '<div class="shim-wrap"><div class="shim" style="height:110px"></div><div class="shim" style="height:150px"></div><div class="shim" style="height:190px"></div></div>'
+
+  try {
+    const userMsg = `CANAL: ${canal||'não especificado'}\nFORMATO: ${formato||'não especificado'}\nCLIENTE: ${cliente||'não especificado'}\nOBJETIVO: ${objetivo||'não especificado'}\n\nTEXTO DO CRIATIVO:\n${copy}`
+    const result = await callClaude(SYSTEM_ANALYZE, userMsg)
+    currentResult = result
+    renderAnalysis(result, canal, formato, cliente)
+    analysisHistory.unshift({ copy: copy.slice(0,60), canal, formato, cliente, score: result.score_geral, result })
+    if (analysisHistory.length > 8) analysisHistory.pop()
+    renderHistory()
+  } catch(e) {
+    if (e.message !== 'no key') showToast('Erro ao analisar. Verifique a chave da API.')
+    document.getElementById('revisorResult').innerHTML = '<div class="empty"><div style="font-size:40px;opacity:.3">⚠</div><p>Erro ao processar. Verifique a chave da API e tente novamente.</p></div>'
+  }
+  setLoading('analyzeBtn','analyzeSpin','analyzeBtnLabel',false,'Analisar criativo')
+}
+
+let perfTab = 'meta'
+function renderAnalysis(r, canal, formato, cliente) {
+  const c = r.score_geral
+  const circ = 2*Math.PI*44
+  const offset = circ * (1 - c/100)
+  const col = scoreColor(c)
+
+  const issues = (r.gramatica.issues||[]).map(iss => `
+    <div class="issue ${iss.tipo}">
+      <div style="font-size:14px;flex-shrink:0;margin-top:1px">${iss.tipo==='grammar'?'✎':iss.tipo==='style'?'◈':'◆'}</div>
+      <div>
+        <div class="issue-type">${iss.tipo==='grammar'?'Gramática':iss.tipo==='style'?'Estilo':'Tom de marca'}</div>
+        <div class="issue-text">${iss.descricao}</div>
+        ${iss.sugestao?`<div class="issue-fix">→ ${iss.sugestao}</div>`:''}
+      </div>
+    </div>`).join('')
+
+  const dims = r.dimensoes.map(d => `
+    <div>
+      <div class="dim-top"><span class="dim-name">${d.nome}</span><span class="dim-score">${d.score}/100</span></div>
+      <div class="dim-track"><div class="dim-fill" style="width:${d.score}%;background:${scoreColor(d.score)}"></div></div>
+      <div class="dim-note">${d.nota}</div>
+    </div>`).join('')
+
+  document.getElementById('revisorResult').innerHTML = `
+    <div class="score-header">
+      <div class="score-ring">
+        <svg width="96" height="96" viewBox="0 0 100 100" style="transform:rotate(-90deg)">
+          <circle cx="50" cy="50" r="44" fill="none" stroke="var(--paper3)" stroke-width="6"/>
+          <circle cx="50" cy="50" r="44" fill="none" stroke="${col}" stroke-width="6"
+            stroke-dasharray="${circ}" stroke-dashoffset="${offset}"
+            stroke-linecap="round" style="transition:stroke-dashoffset 1.2s cubic-bezier(.16,1,.3,1)"/>
+        </svg>
+        <div class="score-center">
+          <span class="score-num" style="color:${col}">${c}</span>
+          <span class="score-denom">/100</span>
+        </div>
+      </div>
+      <div>
+        <div class="score-label">${scoreLabel(c)}</div>
+        <div class="score-sub">${r.resumo}</div>
+        <div class="score-ctx">${canal||'—'} · ${formato||'—'} · ${cliente||'—'}</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-label">Dimensões editoriais</div>
+      <div class="dims">${dims}</div>
+    </div>
+
+    <div class="block">
+      <div class="block-hd">
+        <span class="block-title">Revisão gramatical e de estilo</span>
+        <span class="badge ${r.gramatica.status==='ok'?'b-green':r.gramatica.status==='avisos'?'b-amber':'b-red'}">
+          ${r.gramatica.status==='ok'?'Sem erros':r.gramatica.status==='avisos'?'Avisos':'Erros encontrados'}
+        </span>
+      </div>
+      ${issues.length ? `<div class="issues">${issues}</div>` : '<div class="no-issues">✓ Nenhum problema encontrado.</div>'}
+    </div>
+
+    <div class="block" id="perfBlock">
+      <div class="block-hd">
+        <span class="block-title">Projeção de performance</span>
+        <div class="perf-tabs">
+          <button class="ptab active" id="ptab-meta" onclick="switchPerf('meta')">Meta Ads</button>
+          <button class="ptab" id="ptab-ig" onclick="switchPerf('ig')">IG Orgânico</button>
+        </div>
+      </div>
+      <div class="perf-content" id="perfContent"></div>
+    </div>
+
+    ${r.reescrita ? `
+    <div class="rewrite-block">
+      <div class="rewrite-label">Sugestão de reescrita</div>
+      <div class="rewrite-text" id="rewriteText">${r.reescrita}</div>
+      <div class="rewrite-actions">
+        <button class="btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('rewriteText').textContent);showToast('Texto copiado!')">Copiar texto</button>
+        <button class="btn-sm" onclick="document.getElementById('r-copy').value=document.getElementById('rewriteText').textContent;updateCount();showToast('Aplicado. Reanalize para comparar.')">Usar como input</button>
+      </div>
+    </div>` : ''}
+  `
+  renderPerf(r.performance, 'meta')
+}
+
+function renderPerf(perf, tab) {
+  const isM = tab === 'meta'
+  const d = isM ? perf.meta_ads : perf.instagram_organico
+  const metrics = isM
+    ? [{ val: d.ctr_estimado, lbl: 'CTR estimado' }, { val: d.relevance_score, lbl: 'Relevância' }, { val: d.custo_resultado, lbl: 'Custo/resultado' }]
+    : [{ val: d.engagement_rate, lbl: 'Engagement rate' }, { val: d.alcance_estimado, lbl: 'Alcance' }, { val: d.saves_shares, lbl: 'Saves / Shares' }]
+
+  const relBar = !isM && d.relevancia_mercado ? `
+    <div class="rel-bar">
+      <div class="rel-track"><div class="rel-fill" style="width:${d.relevancia_mercado}%;background:${scoreColor(Number(d.relevancia_mercado))}"></div></div>
+      <span class="rel-label">Relevância de mercado: ${d.relevancia_mercado}/100</span>
+    </div>` : ''
+
+  const kwChips = !isM && d.palavras_chave?.length ? `
+    <div class="kw-chips">${d.palavras_chave.map(p=>`<span class="kw-chip">${p}</span>`).join('')}</div>` : ''
+
+  document.getElementById('perfContent').innerHTML = `
+    <div class="perf-metrics">${metrics.map(m=>`
+      <div class="perf-metric">
+        <div class="pm-val">${m.val}</div>
+        <div class="pm-lbl">${m.lbl}</div>
+      </div>`).join('')}
+    </div>
+    ${relBar}${kwChips}
+    <div class="perf-racional">${d.racional}</div>
+  `
+}
+
+function switchPerf(tab) {
+  perfTab = tab
+  document.getElementById('ptab-meta').classList.toggle('active', tab==='meta')
+  document.getElementById('ptab-ig').classList.toggle('active', tab==='ig')
+  if (currentResult) renderPerf(currentResult.performance, tab)
+}
+
+function renderHistory() {
+  const sec = document.getElementById('historySection')
+  const list = document.getElementById('historyList')
+  if (!analysisHistory.length) { sec.style.display = 'none'; return }
+  sec.style.display = 'block'
+  list.innerHTML = analysisHistory.map((h,i) => `
+    <div class="h-item" onclick="restoreHistory(${i})">
+      <span style="font-size:13px;font-weight:500;min-width:28px;color:${scoreColor(h.score)}">${h.score}</span>
+      <div style="flex:1;min-width:0">
+        <div class="h-name">${h.copy}${h.copy.length>=60?'…':''}</div>
+        <div class="h-meta">${h.canal||'—'} · ${h.formato||'—'} · ${h.cliente||'—'}</div>
+      </div>
+    </div>`).join('')
+}
+
+function restoreHistory(i) {
+  const h = analysisHistory[i]
+  currentResult = h.result
+  document.getElementById('r-canal').value = h.canal
+  document.getElementById('r-formato').value = h.formato
+  document.getElementById('r-cliente').value = h.cliente
+  renderAnalysis(h.result, h.canal, h.formato, h.cliente)
+}
+
+// ── DRIVE ────────────────────────────────────────────────────────
+let driveToken = ''
+function showTokenBox() { document.getElementById('tokenBox').style.display = 'block' }
+
+async function searchDrive() {
+  const q = document.getElementById('driveQuery').value.trim()
+  if (!q) return
+  const tok = document.getElementById('driveToken').value.trim()
+  if (!tok) { showTokenBox(); showToast('Cole seu token do Google Drive.'); return }
+  driveToken = tok
+  const btn = document.getElementById('driveBtnR')
+  btn.disabled = true
+  const spin = document.createElement('span'); spin.className='spin dark'; spin.style.display='block'; spin.style.width='12px'; spin.style.height='12px'; btn.innerHTML=''; btn.appendChild(spin)
+  const res = document.getElementById('driveResultsR')
+  res.innerHTML = ''; res.classList.add('open')
+
+  try {
+    const qEnc = encodeURIComponent(`name contains '${q.replace(/'/g,"\\'")}' and trashed = false`)
+    const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${qEnc}&fields=files(id,name,mimeType,modifiedTime)&pageSize=8&orderBy=modifiedTime desc`,
+      { headers: { Authorization: `Bearer ${tok}` } })
+    const data = await r.json()
+    const files = data.files || []
+    if (!files.length) { res.innerHTML = '<div style="padding:12px;font-size:13px;color:var(--ink4);text-align:center">Nenhum arquivo encontrado.</div>'; return }
+    res.innerHTML = files.map(f => `
+      <div class="drive-item" onclick="loadDriveFile('${f.id}','${(f.name||'').replace(/'/g,"\\'")}')">
+        <span class="d-icon">${f.mimeType?.includes('document')?'📝':f.mimeType?.includes('pdf')?'📕':f.mimeType?.includes('presentation')?'📑':'📄'}</span>
+        <div class="d-info">
+          <div class="d-name">${f.name||'Sem título'}</div>
+          <div class="d-meta">${f.modifiedTime?new Date(f.modifiedTime).toLocaleDateString('pt-BR'):''}</div>
+        </div>
+        <span class="d-use">Usar</span>
+      </div>`).join('')
+  } catch { res.innerHTML = '<div style="padding:12px;font-size:13px;color:var(--red);text-align:center">Erro ao buscar. Verifique o token.</div>' }
+  finally { btn.disabled=false; btn.textContent='Buscar' }
+}
+
+async function loadDriveFile(fileId, fileName) {
+  showToast('Carregando arquivo…')
+  const EXPORT = {'application/vnd.google-apps.document':'text/plain','application/vnd.google-apps.presentation':'text/plain','application/vnd.google-apps.spreadsheet':'text/csv'}
+  try {
+    const meta = await (await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?fields=id,name,mimeType`,{headers:{Authorization:`Bearer ${driveToken}`}})).json()
+    const exp = EXPORT[meta.mimeType]
+    const url = exp
+      ? `https://www.googleapis.com/drive/v3/files/${fileId}/export?mimeType=${encodeURIComponent(exp)}`
+      : `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`
+    let text = await (await fetch(url,{headers:{Authorization:`Bearer ${driveToken}`}})).text()
+    text = text.replace(/\r\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim()
+    document.getElementById('r-copy').value = text
+    updateCount()
+    document.getElementById('driveAttachedNameR').textContent = fileName
+    document.getElementById('driveAttachedR').classList.add('visible')
+    document.getElementById('driveResultsR').classList.remove('open')
+    document.getElementById('driveQuery').value = ''
+    showToast('Arquivo carregado: ' + fileName)
+  } catch { showToast('Erro ao carregar arquivo.') }
+}
+
+function detachDrive() {
+  document.getElementById('driveAttachedR').classList.remove('visible')
+  document.getElementById('r-copy').value = ''; updateCount()
+  showToast('Arquivo removido.')
+}
+
+// ── BRIEFING ─────────────────────────────────────────────────────
+let bCanalVal = 'meta_ads'
+
+function setBCanal(val, btn) {
+  bCanalVal = val
+  document.querySelectorAll('.canal-btn').forEach(b => b.classList.remove('active'))
+  btn.classList.add('active')
+  document.getElementById('briefingBtnLabel').textContent = 'Gerar briefing ' + (val==='meta_ads'?'Meta Ads':'Instagram Orgânico')
+}
+
+const SYSTEM_META = `Você é um especialista em criação de briefings para designers de marketing imobiliário de alto padrão no Brasil.
+Gere um briefing completo e detalhado para o designer criar um anúncio de Meta Ads (Facebook/Instagram Feed ou Stories).
+Retorne EXCLUSIVAMENTE um JSON válido, sem markdown, sem texto fora do JSON:
+{"titulo_briefing":"<título>","objetivo_campanha":"<1-2 frases>","formato_sugerido":"<ex: Feed 1080x1080>","copy":{"headline":"<headline>","texto_principal":"<copy completo>","cta":"<cta>","notas_copy":"<notas>"},"direcao_visual":{"conceito":"<2-3 frases>","paleta":"<cores>","tipografia":"<tipografia>","imagem_foto":"<descrição detalhada>","elementos_graficos":"<elementos>","o_que_evitar":"<evitar>"},"specs_tecnicos":{"formato":"<dimensões>","safe_zone":"<área segura>","texto_limite":"<limite>","arquivo_entrega":"<entrega>"},"referencias":"<refs>","prazo_sugerido":"<prazo>","observacoes":"<obs>"}`
+
+const SYSTEM_IG = `Você é um especialista em criação de briefings para designers de conteúdo orgânico para Instagram no mercado imobiliário de alto padrão no Brasil.
+Gere um briefing completo para o designer criar um post orgânico para Instagram, baseado em relevância de mercado imobiliário.
+Retorne EXCLUSIVAMENTE um JSON válido, sem markdown, sem texto fora do JSON:
+{"titulo_briefing":"<título>","objetivo_post":"<objetivo>","formato_sugerido":"<ex: Carrossel 10 slides>","relevancia_mercado":{"tema_central":"<tema>","porque_relevante":"<por quê>","palavras_chave_caption":["<p1>","<p2>","<p3>"],"hashtags_sugeridas":["<#h1>","<#h2>","<#h3>","<#h4>","<#h5>"]},"copy":{"primeira_linha":"<gancho>","legenda_completa":"<legenda>","cta":"<cta>","notas_copy":"<notas>"},"direcao_visual":{"conceito":"<conceito>","estrutura_slides":"<slides>","paleta":"<cores>","tipografia":"<tipografia>","imagem_foto":"<imagem>","elementos_graficos":"<elementos>","o_que_evitar":"<evitar>"},"gatilhos_engajamento":"<gatilhos>","specs_tecnicos":{"formato":"<dimensões>","slides":"<nº slides>","arquivo_entrega":"<entrega>"},"observacoes":"<obs>"}`
+
+async function runBriefing() {
+  const cliente = document.getElementById('b-cliente').value
+  const produto = document.getElementById('b-produto').value.trim()
+  if (!cliente && !produto) { showToast('Preencha ao menos o cliente ou produto.'); return }
+
+  const objetivo = document.getElementById('b-objetivo').value.trim()
+  const copyBase = document.getElementById('b-copy').value.trim()
+  const tom = document.getElementById('b-tom').value.trim()
+  const refs = document.getElementById('b-refs').value.trim()
+
+  setLoading('briefingBtn','briefingSpin','briefingBtnLabel',true,'Gerando briefing')
+  document.getElementById('briefingResult').innerHTML = '<div class="shim-wrap"><div class="shim" style="height:80px"></div><div class="shim" style="height:190px"></div><div class="shim" style="height:170px"></div><div class="shim" style="height:130px"></div></div>'
+
+  const sys = bCanalVal === 'meta_ads' ? SYSTEM_META : SYSTEM_IG
+  const userMsg = `Crie um briefing para designer:\nCANAL: ${bCanalVal==='meta_ads'?'Meta Ads':'Instagram Orgânico'}\nCLIENTE: ${cliente||'não especificado'}\nPRODUTO/CAMPANHA: ${produto||'não especificado'}\nOBJETIVO: ${objetivo||'não especificado'}\nCOPY BASE: ${copyBase||'não fornecido — gere do zero'}\nTOM DE VOZ: ${tom||'sóbrio, conceitual, experiencial — sem adjetivos genéricos de luxo'}\nREFERÊNCIAS: ${refs||'não fornecidas'}`
+
+  try {
+    const result = await callClaude(sys, userMsg, 2000)
+    renderBriefing(result, bCanalVal, cliente)
+  } catch(e) {
+    if (e.message !== 'no key') showToast('Erro ao gerar briefing. Verifique a chave da API.')
+    document.getElementById('briefingResult').innerHTML = '<div class="empty"><div style="font-size:40px;opacity:.3">⚠</div><p>Erro ao processar. Verifique a chave da API e tente novamente.</p></div>'
+  }
+  const lbl = 'Gerar briefing ' + (bCanalVal==='meta_ads'?'Meta Ads':'Instagram Orgânico')
+  setLoading('briefingBtn','briefingSpin','briefingBtnLabel',false,lbl)
+}
+
+function renderBriefing(r, canal, cliente) {
+  const isMeta = canal === 'meta_ads'
+  let sectionsHTML = ''
+
+  if (isMeta) {
+    sectionsHTML = `
+      ${bSection('Objetivo da campanha', `
+        ${bPlain(r.objetivo_campanha)}
+        ${bRow('Formato sugerido', r.formato_sugerido)}
+      `)}
+      ${bSection('Copy', `
+        ${bRow('Headline', r.copy?.headline, true)}
+        ${bRow('Texto principal', r.copy?.texto_principal)}
+        ${bRow('CTA', r.copy?.cta)}
+        ${bRow('Notas de copy', r.copy?.notas_copy, false, true)}
+      `)}
+      ${bSection('Direção visual', `
+        ${bRow('Conceito', r.direcao_visual?.conceito)}
+        ${bRow('Imagem / foto', r.direcao_visual?.imagem_foto, true)}
+        ${bRow('Elementos gráficos', r.direcao_visual?.elementos_graficos)}
+        ${bRow('Paleta', r.direcao_visual?.paleta)}
+        ${bRow('Tipografia', r.direcao_visual?.tipografia)}
+        ${bRow('Evitar', r.direcao_visual?.o_que_evitar, false, true)}
+      `)}
+      ${bSection('Specs técnicos', `
+        ${bRow('Formato', r.specs_tecnicos?.formato)}
+        ${bRow('Safe zone', r.specs_tecnicos?.safe_zone)}
+        ${bRow('Limite de texto', r.specs_tecnicos?.texto_limite)}
+        ${bRow('Entrega', r.specs_tecnicos?.arquivo_entrega)}
+      `)}
+      ${r.referencias ? bSection('Referências', bPlain(r.referencias)) : ''}
+      ${r.prazo_sugerido ? bSection('Prazo sugerido', bPlain(r.prazo_sugerido)) : ''}
+      ${r.observacoes ? bSection('Observações', bPlain(r.observacoes, true)) : ''}
+    `
+  } else {
+    const rel = r.relevancia_mercado || {}
+    const kws = (rel.palavras_chave_caption||[]).map(p=>`<span class="tag">${p}</span>`).join('')
+    const hts = (rel.hashtags_sugeridas||[]).map(h=>`<span class="tag green">${h}</span>`).join('')
+    sectionsHTML = `
+      ${bSection('Objetivo do post', `
+        ${bPlain(r.objetivo_post)}
+        ${bRow('Formato sugerido', r.formato_sugerido)}
+      `)}
+      ${bSection('Relevância de mercado', `
+        ${bRow('Tema central', rel.tema_central, true)}
+        ${bRow('Por que ressoa', rel.porque_relevante)}
+        <div><div class="b-row-lbl" style="margin-bottom:5px">Palavras-chave para legenda</div><div class="tag-wrap" style="margin-bottom:10px">${kws}</div></div>
+        <div><div class="b-row-lbl" style="margin-bottom:5px">Hashtags sugeridas</div><div class="tag-wrap">${hts}</div></div>
+      `)}
+      ${bSection('Copy', `
+        ${bRow('Primeira linha (gancho)', r.copy?.primeira_linha, true)}
+        ${bRow('Legenda completa', r.copy?.legenda_completa)}
+        ${bRow('CTA', r.copy?.cta)}
+        ${bRow('Notas de copy', r.copy?.notas_copy, false, true)}
+      `)}
+      ${bSection('Direção visual', `
+        ${bRow('Conceito', r.direcao_visual?.conceito)}
+        ${r.direcao_visual?.estrutura_slides ? bRow('Estrutura de slides', r.direcao_visual.estrutura_slides, true) : ''}
+        ${bRow('Imagem / foto', r.direcao_visual?.imagem_foto)}
+        ${bRow('Elementos gráficos', r.direcao_visual?.elementos_graficos)}
+        ${bRow('Paleta', r.direcao_visual?.paleta)}
+        ${bRow('Tipografia', r.direcao_visual?.tipografia)}
+        ${bRow('Evitar', r.direcao_visual?.o_que_evitar, false, true)}
+      `)}
+      ${bSection('Gatilhos de engajamento', bPlain(r.gatilhos_engajamento))}
+      ${bSection('Specs técnicos', `
+        ${bRow('Formato', r.specs_tecnicos?.formato)}
+        ${bRow('Slides', r.specs_tecnicos?.slides)}
+        ${bRow('Entrega', r.specs_tecnicos?.arquivo_entrega)}
+      `)}
+      ${r.observacoes ? bSection('Observações', bPlain(r.observacoes, true)) : ''}
+    `
+  }
+
+  // Assemble full briefing text for copy
+  const fullText = assembleBriefingText(r)
+
+  document.getElementById('briefingResult').innerHTML = `
+    <div class="b-header">
+      <div>
+        <div class="b-title">${r.titulo_briefing || 'Briefing'}</div>
+        <div class="b-sub">${isMeta?'Meta Ads':'Instagram Orgânico'} · ${cliente||'—'}</div>
+      </div>
+      <button class="btn-sm" onclick="navigator.clipboard.writeText(${JSON.stringify(fullText).replace(/</g,'\\u003c')});showToast('Briefing copiado!')">Copiar briefing</button>
+    </div>
+    <div class="b-sections">${sectionsHTML}</div>
+  `
+}
+
+function bSection(title, body) {
+  return `<div class="b-section"><div class="b-sec-title">${title}</div><div class="b-sec-body">${body}</div></div>`
+}
+function bRow(label, val, hl=false, muted=false) {
+  if (!val) return ''
+  return `<div class="b-row${hl?' hl':''}"><div class="b-row-lbl">${label}</div><div class="b-row-val${muted?' muted':''}">${val}</div></div>`
+}
+function bPlain(val, muted=false) {
+  if (!val) return ''
+  return `<div class="b-plain${muted?' muted':''}">${val}</div>`
+}
+function assembleBriefingText(r) {
+  const lines = []
+  function walk(obj, indent=0) {
+    for (const [k,v] of Object.entries(obj)) {
+      const pad = '  '.repeat(indent)
+      const lbl = k.replace(/_/g,' ').toUpperCase()
+      if (Array.isArray(v)) { lines.push(`${pad}${lbl}:`); v.forEach(i=>lines.push(`${pad}  • ${i}`)) }
+      else if (typeof v === 'object' && v) { lines.push(`${pad}${lbl}:`); walk(v,indent+1) }
+      else { lines.push(`${pad}${lbl}: ${v}`) }
+    }
+  }
+  walk(r); return lines.join('\n')
+}
+</script>
+</body>
+</html>
