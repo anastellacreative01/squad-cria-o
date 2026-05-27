@@ -81,29 +81,7 @@ textarea.inp.short{min-height:90px}
 .or-div::before,.or-div::after{content:'';flex:1;height:1px;background:var(--line2)}
 
 /* DRIVE */
-.drive-row{display:flex;gap:8px}
-.drive-row .inp{flex:1}
-.btn-drive{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;background:var(--white);border:1px solid var(--line);border-radius:6px;font-family:'Instrument Sans',sans-serif;font-size:13px;color:var(--ink2);cursor:pointer;white-space:nowrap;transition:background .12s;flex-shrink:0;min-width:68px}
-.btn-drive:hover{background:var(--paper2)}
-.btn-drive:disabled{opacity:.5;cursor:not-allowed}
-.drive-results{display:none;flex-direction:column;gap:2px;background:var(--white);border:1px solid var(--line);border-radius:7px;padding:4px;max-height:170px;overflow-y:auto;margin-top:8px}
-.drive-results.open{display:flex}
-.drive-item{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:5px;cursor:pointer;transition:background .1s}
-.drive-item:hover{background:var(--paper)}
-.drive-item:hover .d-use{background:var(--ink);color:white;border-color:var(--ink)}
-.d-icon{font-size:15px;flex-shrink:0;width:18px;text-align:center}
-.d-info{flex:1;min-width:0}
-.d-name{font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.d-meta{font-size:11px;color:var(--ink4)}
-.d-use{font-size:11px;color:var(--ink4);flex-shrink:0;padding:2px 7px;border:1px solid var(--line2);border-radius:4px;background:var(--paper);transition:all .12s}
-.drive-attached{display:none;align-items:center;gap:8px;padding:8px 11px;background:var(--paper2);border:1px solid var(--line);border-radius:6px;font-size:13px;margin-top:8px}
-.drive-attached.visible{display:flex}
-.da-name{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.da-x{background:none;border:none;color:var(--ink4);cursor:pointer;font-size:14px;padding:2px 4px}
-.da-x:hover{color:var(--red)}
-.token-box{margin-bottom:8px}
-.token-label{display:flex;justify-content:space-between;font-size:11px;color:var(--ink4);margin-bottom:5px}
-.token-link{color:var(--ink3);text-decoration:underline;font-size:11px}
+
 
 /* HISTORY */
 .history-list{display:flex;flex-direction:column;gap:6px}
@@ -213,7 +191,22 @@ textarea.inp.short{min-height:90px}
 /* TOAST */
 #toast{position:fixed;bottom:22px;right:22px;background:var(--ink);color:white;padding:9px 15px;border-radius:7px;font-size:13px;z-index:999;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s}
 #toast.show{opacity:1;transform:translateY(0)}
+
+/* FILE UPLOAD */
+.upload-area{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:20px 16px;border:1.5px dashed var(--line);border-radius:8px;cursor:pointer;transition:all .15s;background:var(--white);text-align:center}
+.upload-area:hover,.upload-area.drag{border-color:var(--ink2);background:var(--paper2)}
+.upload-icon{font-size:24px;opacity:.5}
+.upload-text{font-size:13px;color:var(--ink3)}
+.upload-hint{font-size:11px;color:var(--ink4)}
+.file-attached{display:none;align-items:center;gap:8px;padding:8px 11px;background:var(--paper2);border:1px solid var(--line);border-radius:6px;font-size:13px;margin-top:8px}
+.file-attached.visible{display:flex}
+.fa-name{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.fa-x{background:none;border:none;color:var(--ink4);cursor:pointer;font-size:14px;padding:2px 4px}
+.fa-x:hover{color:var(--red)}
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>if(typeof pdfjsLib!=='undefined')pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 </head>
 <body>
 
@@ -267,25 +260,19 @@ textarea.inp.short{min-height:90px}
       </div>
     </div>
 
-    <!-- DRIVE -->
+    <!-- FILE UPLOAD -->
     <div class="field-group">
-      <div class="sec-label">Importar do Google Drive</div>
-      <div id="tokenBox" class="token-box" style="display:none">
-        <div class="token-label">
-          Token de acesso Google Drive
-          <a href="https://developers.google.com/oauthplayground" target="_blank" class="token-link">Como obter →</a>
-        </div>
-        <input class="inp" type="password" id="driveToken" placeholder="Cole o access token aqui…">
-      </div>
-      <div class="drive-row">
-        <input class="inp" type="text" id="driveQuery" placeholder="Buscar arquivo no Drive…" onkeydown="if(event.key==='Enter')searchDrive()" onfocus="if(!document.getElementById('driveToken').value)showTokenBox()">
-        <button class="btn-drive" id="driveBtnR" onclick="searchDrive()">Buscar</button>
-      </div>
-      <div class="drive-results" id="driveResultsR"></div>
-      <div class="drive-attached" id="driveAttachedR">
+      <div class="sec-label">Carregar arquivo do computador</div>
+      <label class="upload-area" id="uploadArea" for="fileInput">
+        <span class="upload-icon">📂</span>
+        <span class="upload-text">Clique para escolher ou arraste um arquivo</span>
+        <span class="upload-hint">.txt, .doc, .docx, .pdf, .md</span>
+        <input type="file" id="fileInput" accept=".txt,.doc,.docx,.pdf,.md,.rtf" style="display:none" onchange="handleFileUpload(event)">
+      </label>
+      <div class="file-attached" id="fileAttached">
         <span>📄</span>
-        <span class="da-name" id="driveAttachedNameR"></span>
-        <button class="da-x" onclick="detachDrive()">✕</button>
+        <span class="fa-name" id="fileAttachedName"></span>
+        <button class="fa-x" onclick="detachFile()">✕</button>
       </div>
     </div>
 
@@ -669,66 +656,68 @@ function restoreHistory(i) {
   renderAnalysis(h.result, h.canal, h.formato, h.cliente)
 }
 
-// ── DRIVE ────────────────────────────────────────────────────────
-let driveToken = ''
-function showTokenBox() { document.getElementById('tokenBox').style.display = 'block' }
+// ── FILE UPLOAD ──────────────────────────────────────────────────
+const uploadArea = document.getElementById('uploadArea')
+uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('drag') })
+uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('drag'))
+uploadArea.addEventListener('drop', e => {
+  e.preventDefault(); uploadArea.classList.remove('drag')
+  const f = e.dataTransfer.files[0]; if(f) readFile(f)
+})
 
-async function searchDrive() {
-  const q = document.getElementById('driveQuery').value.trim()
-  if (!q) return
-  const tok = document.getElementById('driveToken').value.trim()
-  if (!tok) { showTokenBox(); showToast('Cole seu token do Google Drive.'); return }
-  driveToken = tok
-  const btn = document.getElementById('driveBtnR')
-  btn.disabled = true
-  const spin = document.createElement('span'); spin.className='spin dark'; spin.style.display='block'; spin.style.width='12px'; spin.style.height='12px'; btn.innerHTML=''; btn.appendChild(spin)
-  const res = document.getElementById('driveResultsR')
-  res.innerHTML = ''; res.classList.add('open')
-
-  try {
-    const qEnc = encodeURIComponent(`name contains '${q.replace(/'/g,"\\'")}' and trashed = false`)
-    const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${qEnc}&fields=files(id,name,mimeType,modifiedTime)&pageSize=8&orderBy=modifiedTime desc`,
-      { headers: { Authorization: `Bearer ${tok}` } })
-    const data = await r.json()
-    const files = data.files || []
-    if (!files.length) { res.innerHTML = '<div style="padding:12px;font-size:13px;color:var(--ink4);text-align:center">Nenhum arquivo encontrado.</div>'; return }
-    res.innerHTML = files.map(f => `
-      <div class="drive-item" onclick="loadDriveFile('${f.id}','${(f.name||'').replace(/'/g,"\\'")}')">
-        <span class="d-icon">${f.mimeType?.includes('document')?'📝':f.mimeType?.includes('pdf')?'📕':f.mimeType?.includes('presentation')?'📑':'📄'}</span>
-        <div class="d-info">
-          <div class="d-name">${f.name||'Sem título'}</div>
-          <div class="d-meta">${f.modifiedTime?new Date(f.modifiedTime).toLocaleDateString('pt-BR'):''}</div>
-        </div>
-        <span class="d-use">Usar</span>
-      </div>`).join('')
-  } catch { res.innerHTML = '<div style="padding:12px;font-size:13px;color:var(--red);text-align:center">Erro ao buscar. Verifique o token.</div>' }
-  finally { btn.disabled=false; btn.textContent='Buscar' }
+function handleFileUpload(e) {
+  const f = e.target.files[0]; if(f) readFile(f)
 }
 
-async function loadDriveFile(fileId, fileName) {
-  showToast('Carregando arquivo…')
-  const EXPORT = {'application/vnd.google-apps.document':'text/plain','application/vnd.google-apps.presentation':'text/plain','application/vnd.google-apps.spreadsheet':'text/csv'}
-  try {
-    const meta = await (await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?fields=id,name,mimeType`,{headers:{Authorization:`Bearer ${driveToken}`}})).json()
-    const exp = EXPORT[meta.mimeType]
-    const url = exp
-      ? `https://www.googleapis.com/drive/v3/files/${fileId}/export?mimeType=${encodeURIComponent(exp)}`
-      : `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`
-    let text = await (await fetch(url,{headers:{Authorization:`Bearer ${driveToken}`}})).text()
-    text = text.replace(/\r\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim()
-    document.getElementById('r-copy').value = text
-    updateCount()
-    document.getElementById('driveAttachedNameR').textContent = fileName
-    document.getElementById('driveAttachedR').classList.add('visible')
-    document.getElementById('driveResultsR').classList.remove('open')
-    document.getElementById('driveQuery').value = ''
-    showToast('Arquivo carregado: ' + fileName)
-  } catch { showToast('Erro ao carregar arquivo.') }
+function readFile(file) {
+  const name = file.name
+  const ext = name.split('.').pop().toLowerCase()
+  const reader = new FileReader()
+  if (ext === 'pdf') {
+    showToast('Lendo PDF…')
+    reader.onload = async e => {
+      try {
+        const typedArr = new Uint8Array(e.target.result)
+        const pdf = await pdfjsLib.getDocument({ data: typedArr }).promise
+        let text = ''
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i)
+          const content = await page.getTextContent()
+          text += content.items.map(s => s.str).join(' ') + '\n'
+        }
+        setFileText(text.trim(), name)
+      } catch { showToast('Não foi possível ler este PDF. Tente salvar como .txt.') }
+    }
+    reader.readAsArrayBuffer(file)
+  } else if (ext === 'docx') {
+    showToast('Lendo documento…')
+    reader.onload = async e => {
+      try {
+        const result = await mammoth.extractRawText({ arrayBuffer: e.target.result })
+        setFileText(result.value.trim(), name)
+      } catch { showToast('Não foi possível ler o .docx. Tente salvar como .txt.') }
+    }
+    reader.readAsArrayBuffer(file)
+  } else {
+    reader.onload = e => setFileText(e.target.result.trim(), name)
+    reader.readAsText(file, 'UTF-8')
+  }
 }
 
-function detachDrive() {
-  document.getElementById('driveAttachedR').classList.remove('visible')
-  document.getElementById('r-copy').value = ''; updateCount()
+function setFileText(text, name) {
+  document.getElementById('r-copy').value = text
+  updateCount()
+  document.getElementById('fileAttachedName').textContent = name
+  document.getElementById('fileAttached').classList.add('visible')
+  showToast('Arquivo carregado: ' + name)
+}
+
+function detachFile() {
+  document.getElementById('fileAttached').classList.remove('visible')
+  document.getElementById('fileAttachedName').textContent = ''
+  document.getElementById('r-copy').value = ''
+  document.getElementById('fileInput').value = ''
+  updateCount()
   showToast('Arquivo removido.')
 }
 
